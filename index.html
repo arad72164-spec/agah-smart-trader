@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172554">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Agah Smart Trader</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#172033;background:#f3f6fb}
+*{box-sizing:border-box} body{margin:0;padding:18px 14px 36px}
+main{max-width:520px;margin:auto}.top{background:#172554;color:#fff;padding:22px;border-radius:20px;margin-bottom:16px}
+h1{font-size:21px;margin:0 0 8px}.sub{font-size:13px;opacity:.85;line-height:1.9}
+.card{background:#fff;border:1px solid #e1e7f0;border-radius:16px;padding:17px;margin:12px 0;box-shadow:0 3px 14px #15294b0a}
+label{display:block;font-size:13px;font-weight:bold;margin:13px 0 7px}
+input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:11px;padding:14px;font-size:15px;font-weight:bold;width:100%;cursor:pointer}
+.primary{background:#1d4ed8;color:#fff;margin-top:16px}.secondary{background:#e8eefb;color:#17336c;margin-top:9px}
+.summary{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #edf0f5;font-size:14px}
+.summary:last-child{border:0}.value{font-weight:bold;font-variant-numeric:tabular-nums}
+.timer{font-size:38px;text-align:center;font-weight:bold;letter-spacing:2px;margin:8px}
+.status{padding:12px;border-radius:10px;background:#fff7df;color:#754c00;font-size:13px;line-height:1.9}
+.small{font-size:12px;color:#667085;line-height:1.9}
+.error{color:#b42318;font-size:12px;margin-top:8px;min-height:18px}
+a{color:#1d4ed8}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<h1>Agah Smart Trader</h1>
+<div class="sub">پنل آزمایشی آماده‌سازی سفارش سرخطی<br>کارگزاری آگاه · اندروید</div>
+</header>
+
+<section class="card">
+<h3 style="margin:0 0 8px">مشخصات سفارش</h3>
+<label for="symbol">نماد انتخابی شما</label>
+<input id="symbol" placeholder="مثلاً خودرو" autocomplete="off">
+<div class="grid">
+<div><label for="price">قیمت هر سهم (ریال)</label><input id="price" type="number" min="1" inputmode="numeric" placeholder="مثلاً 25000"></div>
+<div><label for="qty">تعداد سهم</label><input id="qty" type="number" min="1" step="1" inputmode="numeric" placeholder="مثلاً 1000"></div>
+</div>
+<div class="summary"><span>ارزش تقریبی سفارش</span><span class="value" id="total">۰ تومان</span></div>
+<div class="summary"><span>سقف روزانه</span><span class="value">۴۰٬۰۰۰٬۰۰۰ تومان</span></div>
+<div class="error" id="error"></div>
+<button class="primary" id="start">شروع پایش ۱۰ دقیقه‌ای</button>
+<button class="secondary" id="reset">پاک‌کردن فرم</button>
+</section>
+
+<section class="card">
+<h3 style="margin:0">شمارش معکوس</h3>
+<div class="timer" id="timer">۱۰:۰۰</div>
+<div class="status" id="status">هنوز پایشی شروع نشده است. این شمارش معکوس فقط یادآور است و سفارش واقعی ثبت یا لغو نمی‌کند.</div>
+</section>
+
+<section class="card">
+<h3 style="margin:0 0 8px">نکته مهم درباره اتصال</h3>
+<p class="small">این نسخه نمونه، سفارش را به کارگزاری آگاه ارسال نمی‌کند و امکان لغو واقعی سفارش ندارد. برای ثبت یا لغو واقعی، باید از آساتریدر استفاده کنید. هیچ رمز عبور یا کد تأییدی را در این برنامه وارد نکنید.</p>
+<p class="small">پس از پایان ۱۰ دقیقه، وضعیت سفارش را در بخش «سفارشات» آساتریدر بررسی و در صورت نیاز دستی لغو کنید.</p>
+<a href="https://online.agah.com" target="_blank" rel="noopener">ورود به آساتریدر آگاه</a>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let remaining=600, interval=null;
+const fmt=n=>new Intl.NumberFormat('fa-IR').format(n);
+function calc(){
+  const p=Number($('price').value), q=Number($('qty').value);
+  const toman=(p*q)/10;
+  $('total').textContent=fmt(Math.round(toman))+' تومان';
+  const err=[];
+  if(p<0||q<0) err.push('قیمت و تعداد باید مثبت باشند.');
+  if(p>0&&q>0&&toman>40000000) err.push('ارزش سفارش از سقف ۴۰ میلیون تومان بیشتر است.');
+  $('error').textContent=err.join(' ');
+  return p>0&&q>0&&toman<=40000000&&$('symbol').value.trim().length>0;
+}
+['price','qty','symbol'].forEach(id=>$(id).addEventListener('input',calc));
+function renderTimer(){
+  const m=Math.floor(remaining/60),s=remaining%60;
+  $('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+$('start').addEventListener('click',()=>{
+  if(!calc()){ $('error').textContent ||= 'نماد، قیمت و تعداد معتبر را وارد کنید.'; return; }
+  clearInterval(interval); remaining=600; renderTimer();
+  $('status').textContent='پایش آزمایشی آغاز شد. این برنامه به آگاه متصل نیست؛ سفارش واقعی ارسال نشده است.';
+  interval=setInterval(()=>{
+    remaining--; renderTimer();
+    if(remaining<=0){
+      clearInterval(interval); interval=null;
+      $('status').textContent='۱۰ دقیقه تمام شد. برای لغو سفارش واقعی، وضعیت آن را در آساتریدر بررسی کنید؛ این برنامه امکان لغو مستقیم ندارد.';
+    }
+  },1000);
+});
+$('reset').addEventListener('click',()=>{
+  clearInterval(interval);interval=null;remaining=600;renderTimer();
+  ['symbol','price','qty'].forEach(id=>$(id).value='');
+  $('error').textContent='';$('total').textContent='۰ تومان';
+  $('status').textContent='فرم پاک شد. هنوز پایشی شروع نشده است.';
+});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body></html>
